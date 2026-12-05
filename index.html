@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -192,46 +192,46 @@
     <div class="topbar">
       <div class="brand">
         <h1>GlazedSMP Support</h1>
-        <p id="authSummary">Inicia sesión con tu cuenta de Google para continuar</p>
+        <p id="authSummary">Sign in with your Google account to continue</p>
       </div>
       <div class="user-box">
         <span id="roleBadge" class="badge hidden">USER</span>
-        <button id="loginGoogleBtn" class="primary">Iniciar sesión con Google</button>
-        <button id="logoutBtn" class="hidden">Cerrar sesión</button>
+        <button id="loginGoogleBtn" class="primary">Sign in with Google</button>
+        <button id="logoutBtn" class="hidden">Sign out</button>
       </div>
     </div>
 
     <div id="guestCard" class="card">
-      <h2>Acceso a GlazedSMP Support</h2>
+      <h2>GlazedSMP Support Access</h2>
       <p class="muted">
-        Conéctate con Google para registrar tu perfil en Firestore y acceder al panel. Si inicias sesión con
-        <strong>idcuihateu@gmail.com</strong>, se te asignará automáticamente el rol de <strong>owner</strong>.
+        Sign in with Google to create your Firestore profile and access the dashboard. Signing in with
+        <strong>idcuihateu@gmail.com</strong> automatically assigns the <strong>owner</strong> role.
       </p>
     </div>
 
     <div id="appSection" class="hidden">
       <div class="tabs">
-        <button id="tabSupport" class="active">Soporte / Perfil</button>
+        <button id="tabSupport" class="active">Support / Profile</button>
         <button id="tabRankManager" class="hidden">Rank Manager</button>
       </div>
 
       <div id="supportPanel" class="card">
-        <h2>Panel de Soporte</h2>
-        <p class="muted" id="profileInfo">Cargando datos de usuario...</p>
+        <h2>Support Dashboard</h2>
+        <p class="muted" id="profileInfo">Loading user data...</p>
       </div>
 
       <div id="rankManagerPanel" class="card hidden">
-        <h2>Rank Manager (Solo Owner)</h2>
+        <h2>Rank Manager (Owner Only)</h2>
         <p class="muted">
-          Asigna o cambia los rangos (<strong>user</strong>, <strong>admin</strong>, <strong>owner</strong>) de los usuarios registrados.
+          Assign or change roles (<strong>user</strong>, <strong>admin</strong>, <strong>owner</strong>) for registered users.
         </p>
         <table>
           <thead>
             <tr>
-              <th>Usuario</th>
-              <th>Correo</th>
-              <th>Rol actual</th>
-              <th>Cambiar rol</th>
+              <th>User</th>
+              <th>Email</th>
+              <th>Current role</th>
+              <th>Change role</th>
             </tr>
           </thead>
           <tbody id="usersTableBody"></tbody>
@@ -271,188 +271,4 @@
       projectId: "glazedsmp-91a91",
       storageBucket: "glazedsmp-91a91.firebasestorage.app",
       messagingSenderId: "418820954790",
-      appId: "1:418820954790:web:38d0803764abd866e1f267",
-      measurementId: "G-2RWMKYBVE8"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    try {
-      getAnalytics(app);
-    } catch {
-      // Analytics puede omitirse si el navegador bloquea scripts de seguimiento
-    }
-
-    const auth = getAuth(app);
-    const db = getFirestore(app);
-    const googleProvider = new GoogleAuthProvider();
-
-    const authSummary = document.getElementById("authSummary");
-    const roleBadge = document.getElementById("roleBadge");
-    const loginGoogleBtn = document.getElementById("loginGoogleBtn");
-    const logoutBtn = document.getElementById("logoutBtn");
-    const guestCard = document.getElementById("guestCard");
-    const appSection = document.getElementById("appSection");
-    const profileInfo = document.getElementById("profileInfo");
-    const tabSupport = document.getElementById("tabSupport");
-    const tabRankManager = document.getElementById("tabRankManager");
-    const supportPanel = document.getElementById("supportPanel");
-    const rankManagerPanel = document.getElementById("rankManagerPanel");
-    const usersTableBody = document.getElementById("usersTableBody");
-    const statusMsg = document.getElementById("statusMsg");
-
-    let currentUserRole = "user";
-
-    function setStatus(msg, isError = false) {
-      statusMsg.textContent = msg;
-      statusMsg.className = isError ? "status error" : "status";
-    }
-
-    loginGoogleBtn.addEventListener("click", async () => {
-      try {
-        setStatus("");
-        await signInWithPopup(auth, googleProvider);
-      } catch (err) {
-        setStatus("Error al iniciar sesión: " + err.message, true);
-      }
-    });
-
-    logoutBtn.addEventListener("click", async () => {
-      try {
-        await signOut(auth);
-        setStatus("Sesión cerrada.");
-      } catch (err) {
-        setStatus("Error al cerrar sesión: " + err.message, true);
-      }
-    });
-
-    tabSupport.addEventListener("click", () => {
-      tabSupport.classList.add("active");
-      tabRankManager.classList.remove("active");
-      supportPanel.classList.remove("hidden");
-      rankManagerPanel.classList.add("hidden");
-    });
-
-    tabRankManager.addEventListener("click", async () => {
-      tabRankManager.classList.add("active");
-      tabSupport.classList.remove("active");
-      rankManagerPanel.classList.remove("hidden");
-      supportPanel.classList.add("hidden");
-      await loadUsersTable();
-    });
-
-    async function ensureUserProfile(user) {
-      const userRef = doc(db, "users", user.uid);
-      const snap = await getDoc(userRef);
-      const isOwnerEmail = (user.email || "").toLowerCase() === OWNER_EMAIL.toLowerCase();
-
-      if (!snap.exists()) {
-        const initialRole = isOwnerEmail ? "owner" : "user";
-        await setDoc(userRef, {
-          uid: user.uid,
-          email: user.email || "",
-          displayName: user.displayName || "Usuario",
-          photoURL: user.photoURL || "",
-          role: initialRole,
-          createdAt: serverTimestamp()
-        });
-        return initialRole;
-      }
-
-      const data = snap.data();
-      let role = data.role || "user";
-      if (isOwnerEmail && role !== "owner") {
-        await updateDoc(userRef, { role: "owner" });
-        role = "owner";
-      }
-      return role;
-    }
-
-    async function loadUsersTable() {
-      usersTableBody.innerHTML = `<tr><td colspan="4" class="muted">Cargando usuarios...</td></tr>`;
-      try {
-        const querySnapshot = await getDocs(collection(db, "users"));
-        usersTableBody.innerHTML = "";
-
-        querySnapshot.forEach((docSnap) => {
-          const u = docSnap.data();
-          const tr = document.createElement("tr");
-
-          const select = document.createElement("select");
-          ["user", "admin", "owner"].forEach((r) => {
-            const opt = document.createElement("option");
-            opt.value = r;
-            opt.textContent = r;
-            if ((u.role || "user") === r) opt.selected = true;
-            select.appendChild(opt);
-          });
-
-          select.addEventListener("change", async (e) => {
-            const newRole = e.target.value;
-            try {
-              await updateDoc(doc(db, "users", docSnap.id), { role: newRole });
-              setStatus(`Rol de ${u.email || docSnap.id} actualizado a "${newRole}".`);
-              await loadUsersTable();
-            } catch (err) {
-              setStatus("No se pudo actualizar el rol: " + err.message, true);
-            }
-          });
-
-          tr.innerHTML = `
-            <td>${u.displayName || "Sin nombre"}</td>
-            <td>${u.email || "-"}</td>
-            <td><span class="badge ${u.role || ""}">${u.role || "user"}</span></td>
-          `;
-          const tdAction = document.createElement("td");
-          tdAction.appendChild(select);
-          tr.appendChild(tdAction);
-          usersTableBody.appendChild(tr);
-        });
-      } catch (err) {
-        usersTableBody.innerHTML = `<tr><td colspan="4" class="status error">Error: ${err.message}</td></tr>`;
-      }
-    }
-
-    onAuthStateChanged(auth, async (user) => {
-      if (!user) {
-        currentUserRole = "user";
-        authSummary.textContent = "Inicia sesión con tu cuenta de Google para continuar";
-        roleBadge.classList.add("hidden");
-        loginGoogleBtn.classList.remove("hidden");
-        logoutBtn.classList.add("hidden");
-        guestCard.classList.remove("hidden");
-        appSection.classList.add("hidden");
-        return;
-      }
-
-      try {
-        currentUserRole = await ensureUserProfile(user);
-        authSummary.textContent = `${user.displayName || "Usuario"} (${user.email})`;
-        roleBadge.textContent = currentUserRole;
-        roleBadge.className = `badge ${currentUserRole}`;
-        roleBadge.classList.remove("hidden");
-
-        loginGoogleBtn.classList.add("hidden");
-        logoutBtn.classList.remove("hidden");
-        guestCard.classList.add("hidden");
-        appSection.classList.remove("hidden");
-
-        profileInfo.innerHTML = `
-          <strong>Nombre:</strong> ${user.displayName || "Sin nombre"}<br />
-          <strong>Correo:</strong> ${user.email}<br />
-          <strong>UID:</strong> ${user.uid}<br />
-          <strong>Rol actual:</strong> ${currentUserRole}
-        `;
-
-        if (currentUserRole === "owner") {
-          tabRankManager.classList.remove("hidden");
-        } else {
-          tabRankManager.classList.add("hidden");
-          tabSupport.click();
-        }
-      } catch (err) {
-        setStatus("Error al cargar el perfil: " + err.message, true);
-      }
-    });
-  </script>
-</body>
-</html>
+      appId: "1:418820954790:web:38d0803764abd866e1f2
