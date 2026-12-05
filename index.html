@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -192,47 +192,47 @@
     <div class="topbar">
       <div class="brand">
         <h1>GlazedSMP Support</h1>
-        <p id="authSummary">Sign in with your Google account to continue</p>
+        <p id="authSummary">Inicia sesión con tu cuenta de Google para continuar</p>
       </div>
       <div class="user-box">
         <span id="roleBadge" class="badge hidden">USER</span>
-        <button id="loginGoogleBtn" class="primary">Sign in with Google</button>
-        <button id="logoutBtn" class="hidden">Sign out</button>
+        <button id="loginGoogleBtn" class="primary">Iniciar sesión con Google</button>
+        <button id="logoutBtn" class="hidden">Cerrar sesión</button>
       </div>
     </div>
 
     <div id="guestCard" class="card">
-      <h2>GlazedSMP Support Access</h2>
+      <h2>Acceso a GlazedSMP Support</h2>
       <p class="muted">
-        Sign in with Google to create your Firestore profile and access the dashboard. Signing in with
-        <strong>idcuihateu@gmail.com</strong> automatically assigns the <strong>owner</strong> role.
+        Conéctate con Google para registrar tu perfil en Firestore y acceder al panel. Si inicias sesión con
+        <strong>idcuihateu@gmail.com</strong>, se te asignará automáticamente el rol de <strong>owner</strong>.
       </p>
       <div id="guestStatusMsg" class="status"></div>
     </div>
 
     <div id="appSection" class="hidden">
       <div class="tabs">
-        <button id="tabSupport" class="active">Support / Profile</button>
+        <button id="tabSupport" class="active">Soporte / Perfil</button>
         <button id="tabRankManager" class="hidden">Rank Manager</button>
       </div>
 
       <div id="supportPanel" class="card">
-        <h2>Support Dashboard</h2>
-        <p class="muted" id="profileInfo">Loading user data...</p>
+        <h2>Panel de Soporte</h2>
+        <p class="muted" id="profileInfo">Cargando datos de usuario...</p>
       </div>
 
       <div id="rankManagerPanel" class="card hidden">
-        <h2>Rank Manager (Owner Only)</h2>
+        <h2>Rank Manager (Solo Owner)</h2>
         <p class="muted">
-          Assign or change roles (<strong>user</strong>, <strong>admin</strong>, <strong>owner</strong>) for registered users.
+          Asigna o cambia los rangos (<strong>user</strong>, <strong>admin</strong>, <strong>owner</strong>) de los usuarios registrados.
         </p>
         <table>
           <thead>
             <tr>
-              <th>User</th>
-              <th>Email</th>
-              <th>Current role</th>
-              <th>Change role</th>
+              <th>Usuario</th>
+              <th>Correo</th>
+              <th>Rol actual</th>
+              <th>Cambiar rol</th>
             </tr>
           </thead>
           <tbody id="usersTableBody"></tbody>
@@ -244,16 +244,14 @@
   </div>
 
   <script type="module">
-    import { initializeApp } from "https://esm.sh/firebase@11/app";
-    import { getAnalytics } from "https://esm.sh/firebase@11/analytics";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
     import {
       getAuth,
       GoogleAuthProvider,
       signInWithRedirect,
-      getRedirectResult,
       signOut,
       onAuthStateChanged
-    } from "https://esm.sh/firebase@11/auth";
+    } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
     import {
       getFirestore,
       doc,
@@ -263,7 +261,7 @@
       collection,
       getDocs,
       serverTimestamp
-    } from "https://esm.sh/firebase@11/firestore";
+    } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 
     const OWNER_EMAIL = "idcuihateu@gmail.com";
 
@@ -278,12 +276,6 @@
     };
 
     const app = initializeApp(firebaseConfig);
-    try {
-      getAnalytics(app);
-    } catch {
-      // Analytics can be skipped if tracking scripts are blocked by the browser
-    }
-
     const auth = getAuth(app);
     const db = getFirestore(app);
     const googleProvider = new GoogleAuthProvider();
@@ -312,25 +304,21 @@
       guestStatusMsg.className = isError ? "status error" : "status";
     }
 
-    getRedirectResult(auth).catch((err) => {
-      setStatus("Redirect sign-in error: " + err.message, true);
-    });
-
     loginGoogleBtn.addEventListener("click", async () => {
       try {
-        setStatus("Redirecting to Google...");
+        setStatus("Redirigiendo a Google...");
         await signInWithRedirect(auth, googleProvider);
       } catch (err) {
-        setStatus("Sign-in error: " + err.message, true);
+        setStatus("Error al iniciar sesión: " + err.message, true);
       }
     });
 
     logoutBtn.addEventListener("click", async () => {
       try {
         await signOut(auth);
-        setStatus("Signed out.");
+        setStatus("Sesión cerrada.");
       } catch (err) {
-        setStatus("Sign-out error: " + err.message, true);
+        setStatus("Error al cerrar sesión: " + err.message, true);
       }
     });
 
@@ -359,7 +347,7 @@
         await setDoc(userRef, {
           uid: user.uid,
           email: user.email || "",
-          displayName: user.displayName || "User",
+          displayName: user.displayName || "Usuario",
           photoURL: user.photoURL || "",
           role: initialRole,
           createdAt: serverTimestamp()
@@ -377,7 +365,7 @@
     }
 
     async function loadUsersTable() {
-      usersTableBody.innerHTML = `<tr><td colspan="4" class="muted">Loading users...</td></tr>`;
+      usersTableBody.innerHTML = `<tr><td colspan="4" class="muted">Cargando usuarios...</td></tr>`;
       try {
         const querySnapshot = await getDocs(collection(db, "users"));
         usersTableBody.innerHTML = "";
@@ -399,15 +387,15 @@
             const newRole = e.target.value;
             try {
               await updateDoc(doc(db, "users", docSnap.id), { role: newRole });
-              setStatus(`Updated ${u.email || docSnap.id} role to "${newRole}".`);
+              setStatus(`Rol de ${u.email || docSnap.id} actualizado a "${newRole}".`);
               await loadUsersTable();
             } catch (err) {
-              setStatus("Failed to update role: " + err.message, true);
+              setStatus("No se pudo actualizar el rol: " + err.message, true);
             }
           });
 
           tr.innerHTML = `
-            <td>${u.displayName || "No name"}</td>
+            <td>${u.displayName || "Sin nombre"}</td>
             <td>${u.email || "-"}</td>
             <td><span class="badge ${u.role || ""}">${u.role || "user"}</span></td>
           `;
@@ -424,7 +412,7 @@
     onAuthStateChanged(auth, async (user) => {
       if (!user) {
         currentUserRole = "user";
-        authSummary.textContent = "Sign in with your Google account to continue";
+        authSummary.textContent = "Inicia sesión con tu cuenta de Google para continuar";
         roleBadge.classList.add("hidden");
         loginGoogleBtn.classList.remove("hidden");
         logoutBtn.classList.add("hidden");
@@ -435,7 +423,7 @@
 
       try {
         currentUserRole = await ensureUserProfile(user);
-        authSummary.textContent = `${user.displayName || "User"} (${user.email})`;
+        authSummary.textContent = `${user.displayName || "Usuario"} (${user.email})`;
         roleBadge.textContent = currentUserRole;
         roleBadge.className = `badge ${currentUserRole}`;
         roleBadge.classList.remove("hidden");
@@ -446,10 +434,10 @@
         appSection.classList.remove("hidden");
 
         profileInfo.innerHTML = `
-          <strong>Name:</strong> ${user.displayName || "No name"}<br />
-          <strong>Email:</strong> ${user.email}<br />
+          <strong>Nombre:</strong> ${user.displayName || "Sin nombre"}<br />
+          <strong>Correo:</strong> ${user.email}<br />
           <strong>UID:</strong> ${user.uid}<br />
-          <strong>Current Role:</strong> ${currentUserRole}
+          <strong>Rol actual:</strong> ${currentUserRole}
         `;
 
         if (currentUserRole === "owner") {
@@ -459,7 +447,7 @@
           tabSupport.click();
         }
       } catch (err) {
-        setStatus("Error loading profile: " + err.message, true);
+        setStatus("Error al cargar el perfil: " + err.message, true);
       }
     });
   </script>
